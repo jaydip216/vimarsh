@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vimarsh — Answer Writing Evaluator</title>
+  <style>
+    :root { --accent: #0f5c4c; --bg: #f6f4ef; --ink: #1c1c1a; }
+    * { box-sizing: border-box; }
+    body { font-family: Georgia, 'Times New Roman', serif; background: var(--bg); color: var(--ink); margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .card { background: #fff; border: 1px solid #e2ddd2; border-radius: 12px; padding: 2.5rem; max-width: 560px; width: 92%; box-shadow: 0 2px 12px rgba(0,0,0,.05); }
+    h1 { margin: 0 0 .25rem; font-size: 1.7rem; color: var(--accent); }
+    .sub { color: #6b6659; margin: 0 0 1.75rem; font-style: italic; }
+    .drop { border: 2px dashed #c9c2b2; border-radius: 10px; padding: 2rem; text-align: center; cursor: pointer; transition: border-color .15s; }
+    .drop:hover, .drop.drag { border-color: var(--accent); }
+    .drop input { display: none; }
+    .hint { font-size: .85rem; color: #8a8474; margin-top: .5rem; }
+    .filename { margin-top: .75rem; font-weight: bold; color: var(--accent); }
+    button { margin-top: 1.5rem; width: 100%; padding: .9rem; font-size: 1.05rem; font-family: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+    button:disabled { background: #a9c4bd; cursor: default; }
+    .progress { display: none; margin-top: 1.25rem; text-align: center; color: #6b6659; }
+    .progress.on { display: block; }
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid #d8d2c4; border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -4px; margin-right: .5rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Vimarsh</h1>
+    <p class="sub">Upload your handwritten answer — get a UPSC/GPSC-style evaluation.</p>
+    <form id="form" action="/evaluate" method="post" enctype="multipart/form-data">
+      <label class="drop" id="drop">
+        <input type="file" name="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif" required />
+        <div>Click to choose (or drop) your answer file</div>
+        <div class="hint">PDF or image (png/jpg/webp/gif), up to 25 MB</div>
+        <div class="filename" id="filename"></div>
+      </label>
+      <button type="submit" id="submit">Evaluate my answer</button>
+      <div class="progress" id="progress">
+        <span class="spinner"></span><span id="stage">Transcribing, researching references, and evaluating… this takes a few minutes.</span>
+      </div>
+    </form>
+  </div>
+  <script>
+    const drop = document.getElementById('drop');
+    const fileInput = document.getElementById('file');
+    const filename = document.getElementById('filename');
+    const form = document.getElementById('form');
+    fileInput.addEventListener('change', () => {
+      filename.textContent = fileInput.files[0] ? fileInput.files[0].name : '';
+    });
+    ['dragover','dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('drag'); }));
+    ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('drag'); }));
+    drop.addEventListener('drop', ev => {
+      if (ev.dataTransfer.files.length) { fileInput.files = ev.dataTransfer.files; fileInput.dispatchEvent(new Event('change')); }
+    });
+    form.addEventListener('submit', () => {
+      document.getElementById('submit').disabled = true;
+      document.getElementById('progress').classList.add('on');
+    });
+  </script>
+</body>
+</html>

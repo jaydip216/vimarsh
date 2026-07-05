@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evaluation — Vimarsh</title>
+  <style>
+    :root { --accent: #0f5c4c; --bg: #f6f4ef; --ink: #1c1c1a; --warn: #a44a1f; }
+    * { box-sizing: border-box; }
+    body { font-family: Georgia, 'Times New Roman', serif; background: var(--bg); color: var(--ink); margin: 0; padding: 2rem 1rem; }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2ddd2; border-radius: 12px; padding: 1.75rem 2rem; margin-bottom: 1.25rem; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    h1 { color: var(--accent); font-size: 1.5rem; margin: 0 0 .25rem; }
+    h2 { color: var(--accent); font-size: 1.15rem; border-bottom: 1px solid #eee7d9; padding-bottom: .35rem; margin-top: 0; }
+    .question { font-style: italic; color: #55503f; margin: 0 0 1rem; }
+    .score-hero { display: flex; align-items: baseline; gap: .75rem; }
+    .score-hero .big { font-size: 3rem; font-weight: bold; color: var(--accent); }
+    .verdict { color: #55503f; margin-top: .25rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid #f0ebdf; vertical-align: top; }
+    th { color: #8a8474; font-weight: normal; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+    .bar { background: #eee7d9; border-radius: 4px; height: 8px; width: 120px; overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--accent); }
+    ul { margin: .5rem 0; padding-left: 1.3rem; }
+    li { margin-bottom: .4rem; }
+    .missing li { color: var(--warn); }
+    details { margin-bottom: 1.25rem; }
+    summary { cursor: pointer; color: var(--accent); font-weight: bold; padding: .5rem 0; }
+    pre { white-space: pre-wrap; background: #faf8f3; border: 1px solid #eee7d9; border-radius: 8px; padding: 1rem; font-size: .9rem; }
+    a.back { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p><a class="back" href="/">&larr; Evaluate another answer</a></p>
+
+    <div class="card">
+      <h1>Evaluation Result</h1>
+      {% if result.question %}<p class="question">Q: {{ result.question }}</p>{% endif %}
+      <div class="score-hero">
+        <span class="big">{{ result.overall_score }}</span>
+        <span>/ {{ result.max_score }}</span>
+      </div>
+      <p class="verdict">{{ result.verdict }}</p>
+    </div>
+
+    <div class="card">
+      <h2>Parameter-wise scores</h2>
+      <table>
+        <tr><th>Parameter</th><th>Score</th><th></th><th>Comment</th></tr>
+        {% for p in result.parameters %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td>{{ p.score }}/{{ p.max_score }}</td>
+          <td><div class="bar"><span style="width: {{ (p.score / p.max_score * 100) | round }}%"></span></div></td>
+          <td>{{ p.comment }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    {% if result.strengths %}
+    <div class="card">
+      <h2>Strengths</h2>
+      <ul>{% for s in result.strengths %}<li>{{ s }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    {% if result.missing_points %}
+    <div class="card">
+      <h2>Missing points</h2>
+      <ul class="missing">{% for m in result.missing_points %}<li>{{ m }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h2>Structure &amp; comparison</h2>
+      <p>{{ result.structural_feedback }}</p>
+      {% if result.comparison_notes %}<p>{{ result.comparison_notes }}</p>{% endif %}
+    </div>
+
+    {% if result.actionable_suggestions %}
+    <div class="card">
+      <h2>What to do next</h2>
+      <ul>{% for a in result.actionable_suggestions %}<li>{{ a }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    <details>
+      <summary>Transcript of your answer</summary>
+      <pre>{{ transcript }}</pre>
+    </details>
+
+    <details>
+      <summary>Reference brief (from web research)</summary>
+      <pre>{{ references }}</pre>
+    </details>
+
+    <p style="color:#8a8474; font-size:.8rem;">Run ID: {{ run_id }} — artifacts saved under app/runs/{{ run_id }}/</p>
+  </div>
+</body>
+</html>
