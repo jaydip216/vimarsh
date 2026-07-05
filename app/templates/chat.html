@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vimarsh — Answer Writing Evaluator</title>
+  <style>
+    :root { --accent: #0f5c4c; --bg: #f6f4ef; --ink: #1c1c1a; --warn: #a44a1f; --line: #e2ddd2; }
+    * { box-sizing: border-box; }
+    body { font-family: Georgia, 'Times New Roman', serif; background: var(--bg); color: var(--ink); margin: 0; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar { width: 290px; flex-shrink: 0; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; }
+    .sidebar .brand { padding: 1.1rem 1.2rem .6rem; }
+    .sidebar h1 { color: var(--accent); font-size: 1.35rem; margin: 0; }
+    .sidebar .tag { color: #8a8474; font-size: .78rem; font-style: italic; }
+    .newbtn { display: block; margin: .5rem 1.2rem 1rem; padding: .7rem; text-align: center; background: var(--accent); color: #fff; border-radius: 8px; text-decoration: none; font-size: .98rem; }
+    .chatlist { overflow-y: auto; flex: 1; padding: 0 .6rem 1rem; }
+    .chatitem { display: block; padding: .6rem .7rem; border-radius: 8px; text-decoration: none; color: var(--ink); margin-bottom: .2rem; border: 1px solid transparent; }
+    .chatitem:hover { background: #f6f4ef; }
+    .chatitem.active { background: #eef4f2; border-color: #cfe2db; }
+    .chatitem .t { font-size: .92rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chatitem .m { font-size: .74rem; color: #8a8474; margin-top: .15rem; }
+    .badge { display: inline-block; font-size: .7rem; padding: .05rem .4rem; border-radius: 10px; background: #eef4f2; color: var(--accent); border: 1px solid #cfe2db; }
+    .badge.err { background: #fbf1ea; color: var(--warn); border-color: #f0d9c9; }
+    .badge.run { background: #fbf7ea; color: #8a6a1f; border-color: #efe3c9; }
+    .authbar { padding: .7rem 1.2rem; border-top: 1px solid var(--line); font-size: .78rem; color: #6b6659; }
+    .authbar .sub { text-transform: capitalize; color: var(--accent); font-weight: bold; }
+
+    /* Main */
+    .main { flex: 1; padding: 2rem 1rem; }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.6rem 1.9rem; margin-bottom: 1.1rem; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    h1.mainh { color: var(--accent); font-size: 1.45rem; margin: 0 0 .25rem; }
+    h2 { color: var(--accent); font-size: 1.12rem; border-bottom: 1px solid #eee7d9; padding-bottom: .35rem; margin-top: 0; }
+    .question { font-style: italic; color: #55503f; margin: 0 0 1rem; }
+    .score-hero { display: flex; align-items: baseline; gap: .75rem; }
+    .score-hero .big { font-size: 3rem; font-weight: bold; color: var(--accent); }
+    .verdict { color: #55503f; margin-top: .25rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid #f0ebdf; vertical-align: top; }
+    th { color: #8a8474; font-weight: normal; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+    .bar { background: #eee7d9; border-radius: 4px; height: 8px; width: 110px; overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--accent); }
+    ul { margin: .5rem 0; padding-left: 1.3rem; } li { margin-bottom: .4rem; }
+    .missing li { color: var(--warn); }
+    details { margin-bottom: 1.1rem; }
+    summary { cursor: pointer; color: var(--accent); font-weight: bold; padding: .5rem 0; }
+    pre { white-space: pre-wrap; background: #faf8f3; border: 1px solid #eee7d9; border-radius: 8px; padding: 1rem; font-size: .9rem; }
+
+    /* Upload form */
+    .drop { border: 2px dashed #c9c2b2; border-radius: 10px; padding: 1.8rem; text-align: center; cursor: pointer; transition: border-color .15s; }
+    .drop:hover, .drop.drag { border-color: var(--accent); }
+    .drop input[type=file] { display: none; }
+    .hint { font-size: .85rem; color: #8a8474; margin-top: .5rem; }
+    .filename { margin-top: .6rem; font-weight: bold; color: var(--accent); }
+    label.fld { display: block; margin-top: 1.1rem; font-size: .9rem; color: #55503f; }
+    input[type=text], textarea { width: 100%; font-family: inherit; font-size: 1rem; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; margin-top: .3rem; }
+    button.primary { margin-top: 1.3rem; width: 100%; padding: .9rem; font-size: 1.05rem; font-family: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+    button.primary:disabled { background: #a9c4bd; cursor: default; }
+
+    /* Processing */
+    .proc { text-align: center; padding: 2rem 1rem; }
+    .spinner { display: inline-block; width: 22px; height: 22px; border: 3px solid #d8d2c4; border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -5px; margin-right: .6rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .steps { list-style: none; padding: 0; margin: 1.4rem auto 0; max-width: 320px; text-align: left; }
+    .steps li { padding: .35rem 0 .35rem 1.7rem; position: relative; color: #a8a294; }
+    .steps li.done { color: var(--ink); } .steps li.active { color: var(--accent); font-weight: bold; }
+    .steps li::before { content: '○'; position: absolute; left: 0; }
+    .steps li.done::before { content: '✓'; } .steps li.active::before { content: '◉'; }
+
+    /* Follow-up chat */
+    .thread { margin-top: .4rem; }
+    .msg { padding: .8rem 1rem; border-radius: 10px; margin-bottom: .7rem; line-height: 1.5; white-space: pre-wrap; }
+    .msg.user { background: #eef4f2; border: 1px solid #cfe2db; }
+    .msg.assistant { background: #faf8f3; border: 1px solid #eee7d9; }
+    .msg .who { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #8a8474; margin-bottom: .3rem; }
+    .askrow { display: flex; gap: .6rem; margin-top: .3rem; }
+    .askrow textarea { resize: vertical; min-height: 48px; }
+    .askrow button { flex-shrink: 0; align-self: flex-end; padding: .7rem 1.1rem; background: var(--accent); color: #fff; border: 0; border-radius: 8px; cursor: pointer; font-family: inherit; }
+    .err-card { color: var(--warn); }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Vimarsh</h1>
+      <div class="tag">Answer-writing evaluator</div>
+    </div>
+    <a class="newbtn" href="/">+ New evaluation</a>
+    <div class="chatlist">
+      {% for c in chats %}
+      <a class="chatitem {% if c.id == active_id %}active{% endif %}" href="/chats/{{ c.id }}">
+        <span class="t">{{ c.title or 'Untitled' }}</span>
+        <span class="m">
+          {% if c.status == 'done' %}<span class="badge">{{ c.overall_score }}/10</span>
+          {% elif c.status == 'error' %}<span class="badge err">error</span>
+          {% else %}<span class="badge run">working…</span>{% endif %}
+          · {{ c.created_at[:10] }}
+        </span>
+      </a>
+      {% else %}
+      <p style="color:#8a8474; font-size:.85rem; padding:.5rem .7rem;">No evaluations yet.</p>
+      {% endfor %}
+    </div>
+    <div class="authbar">
+      {% if auth.email %}{{ auth.email }}<br>{% endif %}
+      Plan: <span class="sub">{{ auth.subscription_type or 'unknown' }}</span>
+    </div>
+  </aside>
+
+  <!-- Main pane -->
+  <main class="main">
+    <div class="wrap">
+    {% if chat is none %}
+      {# ---- New evaluation ---- #}
+      <div class="card">
+        <h1 class="mainh">Evaluate an answer</h1>
+        <p class="question">Upload your handwritten answer and (optionally) type the question or topic.</p>
+        <form id="uploadForm" action="/chats" method="post" enctype="multipart/form-data">
+          <label class="drop" id="drop">
+            <input type="file" name="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif" required />
+            <div>Click to choose (or drop) your answer file</div>
+            <div class="hint">PDF or image (png/jpg/webp/gif), up to 25 MB</div>
+            <div class="filename" id="filename"></div>
+          </label>
+          <label class="fld">Question / topic (optional — improves accuracy)
+            <textarea name="topic" id="topic" rows="2" placeholder="e.g. Critically examine the role of the Governor in centre–state relations."></textarea>
+          </label>
+          <button type="submit" class="primary" id="submit">Evaluate my answer</button>
+        </form>
+      </div>
+
+    {% elif chat.status == 'error' %}
+      <div class="card err-card">
+        <h1 class="mainh">Evaluation failed</h1>
+        <p>{{ chat.error or 'Something went wrong during evaluation.' }}</p>
+        <p><a href="/">← Try another answer</a></p>
+      </div>
+
+    {% elif chat.status != 'done' %}
+      {# ---- Processing (poll for status) ---- #}
+      <div class="card proc" id="procCard" data-chat="{{ chat.id }}">
+        <div><span class="spinner"></span><span id="stageLabel">Starting…</span></div>
+        <ul class="steps" id="steps">
+          <li data-stage="transcribing">Transcribing your handwriting</li>
+          <li data-stage="researching">Researching reference material</li>
+          <li data-stage="evaluating">Evaluating against the rubric</li>
+        </ul>
+        <p class="hint" style="margin-top:1.2rem;">This takes a few minutes. You can leave this page open.</p>
+      </div>
+
+    {% else %}
+      {# ---- Done: evaluation + follow-up ---- #}
+      {% with result=evaluation.result, transcript=evaluation.transcript, references=evaluation.reference_brief %}
+        {% include "_evaluation.html" %}
+      {% endwith %}
+
+      <div class="card">
+        <h2>Ask a follow-up</h2>
+        <div class="thread" id="thread">
+          {% for m in messages %}
+          <div class="msg {{ m.role }}"><div class="who">{{ 'You' if m.role == 'user' else 'Evaluator' }}</div>{{ m.content }}</div>
+          {% endfor %}
+        </div>
+        <form class="askrow" id="askForm" data-chat="{{ chat.id }}">
+          <textarea id="askInput" placeholder="e.g. Why did I score low on structure? Give me a stronger intro." required></textarea>
+          <button type="submit" id="askBtn">Send</button>
+        </form>
+      </div>
+    {% endif %}
+    </div>
+  </main>
+</div>
+
+<script>
+  // ---- Upload: filename + submit lock ----
+  const drop = document.getElementById('drop');
+  if (drop) {
+    const fileInput = document.getElementById('file');
+    const fname = document.getElementById('filename');
+    fileInput.addEventListener('change', () => { fname.textContent = fileInput.files[0]?.name || ''; });
+    ['dragover','dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('drag'); }));
+    ['dragleave','drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('drag')));
+    document.getElementById('uploadForm').addEventListener('submit', () => {
+      document.getElementById('submit').disabled = true;
+      document.getElementById('submit').textContent = 'Uploading…';
+    });
+  }
+
+  // ---- Processing: poll status ----
+  const proc = document.getElementById('procCard');
+  if (proc) {
+    const chatId = proc.dataset.chat;
+    const labels = { transcribing: 'Transcribing your handwriting…', researching: 'Researching reference material…', evaluating: 'Evaluating against the rubric…' };
+    const order = ['transcribing', 'researching', 'evaluating'];
+    async function poll() {
+      try {
+        const r = await fetch(`/chats/${chatId}/status`);
+        const d = await r.json();
+        if (d.status === 'done' || d.status === 'error') { location.reload(); return; }
+        const stage = d.stage || 'transcribing';
+        document.getElementById('stageLabel').textContent = labels[stage] || 'Working…';
+        const idx = order.indexOf(stage);
+        document.querySelectorAll('#steps li').forEach(li => {
+          const i = order.indexOf(li.dataset.stage);
+          li.classList.toggle('done', i < idx);
+          li.classList.toggle('active', i === idx);
+        });
+      } catch (e) { /* transient; keep polling */ }
+      setTimeout(poll, 2500);
+    }
+    poll();
+  }
+
+  // ---- Follow-up chat ----
+  const askForm = document.getElementById('askForm');
+  if (askForm) {
+    const chatId = askForm.dataset.chat;
+    const thread = document.getElementById('thread');
+    const input = document.getElementById('askInput');
+    const btn = document.getElementById('askBtn');
+    function bubble(role, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.innerHTML = '<div class="who">' + (role === 'user' ? 'You' : 'Evaluator') + '</div>';
+      div.appendChild(document.createTextNode(text));
+      thread.appendChild(div);
+      div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+    askForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      bubble('user', text);
+      input.value = ''; btn.disabled = true; input.disabled = true;
+      const pending = document.createElement('div');
+      pending.className = 'msg assistant'; pending.innerHTML = '<div class="who">Evaluator</div>'; pending.appendChild(document.createTextNode('Thinking…'));
+      thread.appendChild(pending);
+      try {
+        const body = new FormData(); body.append('message', text);
+        const r = await fetch(`/chats/${chatId}/messages`, { method: 'POST', body });
+        const d = await r.json();
+        pending.remove();
+        bubble('assistant', d.content || '(no response)');
+      } catch (e) {
+        pending.remove();
+        bubble('assistant', 'Error: ' + e);
+      }
+      btn.disabled = false; input.disabled = false; input.focus();
+    });
+  }
+</script>
+</body>
+</html>

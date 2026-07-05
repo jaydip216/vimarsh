@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in — Vimarsh</title>
+  <style>
+    :root { --accent: #0f5c4c; --bg: #f6f4ef; --ink: #1c1c1a; --warn: #a44a1f; }
+    * { box-sizing: border-box; }
+    body { font-family: Georgia, 'Times New Roman', serif; background: var(--bg); color: var(--ink); margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .card { background: #fff; border: 1px solid #e2ddd2; border-radius: 12px; padding: 2.5rem; max-width: 600px; width: 92%; box-shadow: 0 2px 12px rgba(0,0,0,.05); }
+    h1 { margin: 0 0 .25rem; font-size: 1.7rem; color: var(--accent); }
+    .sub { color: #6b6659; margin: 0 0 1.5rem; font-style: italic; }
+    p { line-height: 1.55; }
+    code, pre { font-family: 'SF Mono', Menlo, Consolas, monospace; }
+    pre { background: #1c1c1a; color: #f6f4ef; padding: .9rem 1rem; border-radius: 8px; font-size: .95rem; overflow-x: auto; }
+    ol { line-height: 1.7; padding-left: 1.2rem; }
+    button { margin-top: 1rem; padding: .8rem 1.4rem; font-size: 1rem; font-family: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+    button:disabled { background: #a9c4bd; cursor: default; }
+    .err { color: var(--warn); background: #fbf1ea; border: 1px solid #f0d9c9; padding: .7rem .9rem; border-radius: 8px; margin: 1rem 0; font-size: .92rem; }
+    .status { margin-top: .8rem; color: #6b6659; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Vimarsh</h1>
+    <p class="sub">Runs on your own Claude subscription — no API key, no extra cost.</p>
+
+    {% if auth.error %}<div class="err">{{ auth.error }}</div>{% endif %}
+
+    <p>To use Vimarsh, sign in to Claude Code with your <strong>claude.ai</strong>
+       account (Pro or Max). In your terminal, run:</p>
+    <pre>claude auth login</pre>
+    <p>Follow the browser prompt to authorize, then come back here and click
+       <em>Re-check</em>.</p>
+
+    <p style="font-size:.88rem; color:#8a8474;">
+      Don't have Claude Code? Install it from
+      <a href="https://claude.com/claude-code">claude.com/claude-code</a>, then run
+      the command above.
+    </p>
+
+    <button id="recheck" onclick="recheck()">Re-check sign-in</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    async function recheck() {
+      const btn = document.getElementById('recheck');
+      const status = document.getElementById('status');
+      btn.disabled = true;
+      status.textContent = 'Checking…';
+      try {
+        const r = await fetch('/auth/status');
+        const d = await r.json();
+        if (d.logged_in && d.uses_claude_ai) {
+          status.textContent = 'Signed in as ' + (d.email || 'your account') + ' — loading…';
+          location.href = '/';
+          return;
+        }
+        status.textContent = d.error || 'Still not signed in. Run `claude auth login`, then try again.';
+      } catch (e) {
+        status.textContent = 'Could not reach the server: ' + e;
+      }
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>

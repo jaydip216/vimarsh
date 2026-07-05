@@ -10,8 +10,9 @@ merge its output with the web summary without touching the rest of the pipeline.
 """
 from __future__ import annotations
 
+from typing import Optional
+
 from app.agent.runner import run_query
-from app.config import RETRIEVE_MODEL
 
 _PROMPT = """You are researching reference material to evaluate a UPSC/GPSC mains
 practice answer. Here is the candidate's transcribed answer (the question, if
@@ -20,7 +21,7 @@ identified, is on the "QUESTION:" line):
 <answer_transcript>
 {transcript}
 </answer_transcript>
-
+{topic_hint}
 Task:
 1. Identify the question/topic being answered.
 2. Search the web (run as many searches as needed) for how authoritative
@@ -43,11 +44,22 @@ the brief from the answer's main theme instead.
 Respond with ONLY the reference brief."""
 
 
-async def retrieve_references(transcript: str) -> str:
+def _topic_hint(topic: Optional[str]) -> str:
+    if topic and topic.strip():
+        return (
+            f'\nThe user states the question/topic is: "{topic.strip()}". Treat '
+            "this as authoritative when identifying what to research.\n"
+        )
+    return ""
+
+
+async def retrieve_references(
+    transcript: str, *, model: str, topic: Optional[str] = None
+) -> str:
     brief = await run_query(
-        _PROMPT.format(transcript=transcript),
+        _PROMPT.format(transcript=transcript, topic_hint=_topic_hint(topic)),
         allowed_tools=["WebSearch", "WebFetch"],
-        model=RETRIEVE_MODEL,
+        model=model,
     )
     if not brief:
         raise RuntimeError("Reference retrieval returned no text.")

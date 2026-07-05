@@ -1,0 +1,62 @@
+{# Renders one evaluation. Expects: result (dict), transcript, references #}
+<div class="card">
+  <h1>Evaluation Result</h1>
+  {% if result.question %}<p class="question">Q: {{ result.question }}</p>{% endif %}
+  <div class="score-hero">
+    <span class="big">{{ result.overall_score }}</span>
+    <span>/ {{ result.max_score }}</span>
+  </div>
+  <p class="verdict">{{ result.verdict }}</p>
+</div>
+
+<div class="card">
+  <h2>Parameter-wise scores</h2>
+  <table>
+    <tr><th>Parameter</th><th>Score</th><th></th><th>Comment</th></tr>
+    {% for p in result.parameters %}
+    <tr>
+      <td>{{ p.name }}</td>
+      <td>{{ p.score }}/{{ p.max_score }}</td>
+      <td><div class="bar"><span style="width: {{ (p.score / p.max_score * 100) | round }}%"></span></div></td>
+      <td>{{ p.comment }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if result.strengths %}
+<div class="card">
+  <h2>Strengths</h2>
+  <ul>{% for s in result.strengths %}<li>{{ s }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if result.missing_points %}
+<div class="card">
+  <h2>Missing points</h2>
+  <ul class="missing">{% for m in result.missing_points %}<li>{{ m }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Structure &amp; comparison</h2>
+  <p>{{ result.structural_feedback }}</p>
+  {% if result.comparison_notes %}<p>{{ result.comparison_notes }}</p>{% endif %}
+</div>
+
+{% if result.actionable_suggestions %}
+<div class="card">
+  <h2>What to do next</h2>
+  <ul>{% for a in result.actionable_suggestions %}<li>{{ a }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<details>
+  <summary>Transcript of your answer</summary>
+  <pre>{{ transcript }}</pre>
+</details>
+
+<details>
+  <summary>Reference brief (from web research)</summary>
+  <pre>{{ references }}</pre>
+</details>

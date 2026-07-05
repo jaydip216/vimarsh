@@ -6,14 +6,14 @@ separate OCR engine or pdf2image conversion is needed.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Optional
 
 from app.agent.runner import run_query
-from app.config import TRANSCRIBE_MODEL
 
 _PROMPT = """Read the file `{filename}` in the current directory. It contains a
 handwritten exam answer (UPSC/GPSC mains practice), possibly spanning multiple
 pages.
-
+{topic_hint}
 Transcribe it faithfully into text. Rules:
 - Preserve the original structure: headings, numbering, bullet points, paragraphs.
 - If the question is written at the top, transcribe it first on a line starting
@@ -29,11 +29,23 @@ Transcribe it faithfully into text. Rules:
 Respond with ONLY the transcription, nothing else."""
 
 
-async def transcribe(file_path: Path) -> str:
+def _topic_hint(topic: Optional[str]) -> str:
+    if topic and topic.strip():
+        return (
+            f"\nThe user says this answer addresses: \"{topic.strip()}\". Use that "
+            "to disambiguate hard-to-read words, but still transcribe only what is "
+            "actually written.\n"
+        )
+    return ""
+
+
+async def transcribe(
+    file_path: Path, *, model: str, topic: Optional[str] = None
+) -> str:
     transcript = await run_query(
-        _PROMPT.format(filename=file_path.name),
+        _PROMPT.format(filename=file_path.name, topic_hint=_topic_hint(topic)),
         allowed_tools=["Read"],
-        model=TRANSCRIBE_MODEL,
+        model=model,
         cwd=str(file_path.parent),
     )
     if not transcript:

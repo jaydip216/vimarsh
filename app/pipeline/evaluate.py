@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Optional
 
 from app.agent.runner import run_query
-from app.config import EVALUATE_MODEL, load_rubric
+from app.config import load_rubric
 from app.models.schemas import EvaluationResult
 
 _PROMPT = """Evaluate the following candidate answer.
-
+{topic_block}
 <candidate_answer_transcript>
 {transcript}
 </candidate_answer_transcript>
@@ -17,9 +18,25 @@ _PROMPT = """Evaluate the following candidate answer.
 <reference_brief>
 {references}
 </reference_brief>
-
+{memory_block}
 Apply your evaluation parameters and rules, comparing the candidate's answer
 against the reference brief. Respond with only the JSON object."""
+
+
+def _topic_block(topic: Optional[str]) -> str:
+    if topic and topic.strip():
+        return f'\n<question>\n{topic.strip()}\n</question>\n'
+    return ""
+
+
+def _memory_block(memory_brief: Optional[str]) -> str:
+    if memory_brief and memory_brief.strip():
+        return (
+            "\n<candidate_history>\n"
+            f"{memory_brief.strip()}\n"
+            "</candidate_history>\n"
+        )
+    return ""
 
 
 def _extract_json(text: str) -> dict:
@@ -37,11 +54,23 @@ def _extract_json(text: str) -> dict:
     return json.loads(text)
 
 
-async def evaluate(transcript: str, references: str) -> EvaluationResult:
+async def evaluate(
+    transcript: str,
+    references: str,
+    *,
+    model: str,
+    topic: Optional[str] = None,
+    memory_brief: Optional[str] = None,
+) -> EvaluationResult:
     raw = await run_query(
-        _PROMPT.format(transcript=transcript, references=references),
+        _PROMPT.format(
+            transcript=transcript,
+            references=references,
+            topic_block=_topic_block(topic),
+            memory_block=_memory_block(memory_brief),
+        ),
         allowed_tools=[],
-        model=EVALUATE_MODEL,
+        model=model,
         system_prompt=load_rubric(),
     )
     if not raw:

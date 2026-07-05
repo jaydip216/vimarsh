@@ -9,10 +9,14 @@ from fastapi import HTTPException, UploadFile
 from app.config import ALLOWED_SUFFIXES, MAX_UPLOAD_BYTES, RUNS_DIR
 
 
-async def save_upload(upload: UploadFile) -> tuple[str, Path]:
+async def save_upload(
+    upload: UploadFile, *, topic: str | None = None
+) -> tuple[str, Path]:
     """Save the upload into a fresh per-run directory.
 
     Returns (run_id, saved_file_path). Raises HTTPException on invalid input.
+    If a `topic` is supplied, it is written alongside as `topic.txt` for the
+    per-run artifact trail.
     """
     suffix = Path(upload.filename or "").suffix.lower()
     if suffix not in ALLOWED_SUFFIXES:
@@ -38,4 +42,8 @@ async def save_upload(upload: UploadFile) -> tuple[str, Path]:
 
     file_path = run_dir / f"answer{suffix}"
     file_path.write_bytes(data)
+
+    if topic and topic.strip():
+        (run_dir / "topic.txt").write_text(topic.strip(), encoding="utf-8")
+
     return run_id, file_path
