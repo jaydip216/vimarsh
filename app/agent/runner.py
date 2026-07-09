@@ -14,6 +14,8 @@ from typing import Optional, Sequence
 
 from claude_agent_sdk import ClaudeAgentOptions, query
 
+from app.config import AGENT_MAX_BUFFER_BYTES
+
 
 async def run_query(
     prompt: str,
@@ -28,6 +30,9 @@ async def run_query(
         "allowed_tools": list(allowed_tools or []),
         "permission_mode": "bypassPermissions",
         "setting_sources": [],
+        # PDF/image Reads produce large base64 tool_result messages that exceed
+        # the SDK's 1 MB default stdio buffer; raise it (see config).
+        "max_buffer_size": AGENT_MAX_BUFFER_BYTES,
     }
     if model:
         options_kwargs["model"] = model

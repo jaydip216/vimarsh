@@ -57,6 +57,12 @@ def models_for(subscription_type: str | None) -> dict[str, str]:
 ALLOWED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))  # 25 MB
 
+# Max size (bytes) of a single JSON message the Agent SDK will read from the
+# Claude Code CLI over stdio. The SDK default is 1 MB, which a PDF/image `Read`
+# easily exceeds because the CLI embeds base64 page images in one tool_result
+# message — raise it so transcription of multi-page scans doesn't blow up.
+AGENT_MAX_BUFFER_BYTES = int(os.getenv("AGENT_MAX_BUFFER_BYTES", str(64 * 1024 * 1024)))  # 64 MB
+
 RUBRIC_PATH = PROMPTS_DIR / "rubric.md"
 FOLLOWUP_PROMPT_PATH = PROMPTS_DIR / "followup.md"
 
