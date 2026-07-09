@@ -25,6 +25,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)
 app = FastAPI(title="Vimarsh — Answer Writing Evaluator")
 
 RUNS_DIR.mkdir(exist_ok=True)
+STATIC_DIR.mkdir(exist_ok=True)
 db.init_db()
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
